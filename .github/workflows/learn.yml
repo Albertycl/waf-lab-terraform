@@ -8,3 +8,4 @@ jobs:
       - uses: hashicorp/setup-terraform@v3 # install Terraform
       - run: terraform fmt -check # is it tidy?
       - run: terraform init # download the providers
+      - run: terraform validate
