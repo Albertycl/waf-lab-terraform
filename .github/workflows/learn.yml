@@ -9,4 +9,5 @@ jobs:
       - run: terraform fmt -check # is it tidy?
       - run: terraform init # download the providers
       - run: terraform validate
-      - run: terraform plan
+      - run: terraform plan -out=tfplan # save the plan
+      - run: terraform apply tfplan # do exactly that plan
