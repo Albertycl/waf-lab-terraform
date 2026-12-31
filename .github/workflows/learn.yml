@@ -1,5 +1,5 @@
 name: learn # name in the Actions tab
-on: # WHEN the workflow runs
+on: # WHEN it runs
   pull_request: # a PR is opened or updated
     branches: [main] # only PRs into main
   push: # something lands on a branch
@@ -11,34 +11,38 @@ jobs: # the work
     permissions: # switches
       id-token: write # may ask for the ticket
       contents: read # may read the code
-    steps:
+    steps: # WHAT
       - uses: actions/checkout@v4 # get your code
       - uses: hashicorp/setup-terraform@v3 # install Terraform
-      - uses: aws-actions/configure-aws-credentials@v4 # log in
-        with:
+      - uses: aws-actions/configure-aws-credentials@v4 # log in to AWS
+        with: # login settings
           role-to-assume: arn:aws:iam::760460643507:role/gha-waf-lab-plan # PLAN role
           aws-region: us-east-1 # region
-      - run: terraform fmt -check # tidy?
+      - run: terraform fmt -check # is it tidy?
       - run: terraform init # connect to S3
-      - run: terraform validate # makes sense?
-      - run: terraform plan # show only
-  apply: # job name
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest # WHERE
-    environment: lab-apply # your AWS role trusts only this
-    permissions: # rights for this job
-      id-token: write # may ask for the OIDC ticket
+      - run: terraform validate # does it make sense?
+      - run: terraform plan -out=tfplan # NEW: save the plan
+      - run: | # NEW: put the plan on the run page
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"                  # open a text box
+          terraform show -no-color tfplan >> "$GITHUB_STEP_SUMMARY"   # write the plan in it
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"                  # close the box
+  apply: # JOB 2: change AWS
+    if: github.event_name == 'push' # only after a merge
+    runs-on: ubuntu-latest # its own blank machine
+    environment: lab-apply # waits for your Approve
+    permissions: # switches
+      id-token: write # may ask for the ticket
       contents: read # may read the code
     steps: # WHAT
       - uses: actions/checkout@v4 # get your code
       - uses: hashicorp/setup-terraform@v3 # install Terraform
       - uses: aws-actions/configure-aws-credentials@v4 # log in to AWS
         with: # login settings
-          role-to-assume: arn:aws:iam::760460643507:role/gha-waf-lab-apply # which role
-          aws-region: us-east-1 # which region
-      - run: aws sts get-caller-identity # who am I? proves OIDC works
+          role-to-assume: arn:aws:iam::760460643507:role/gha-waf-lab-apply # APPLY role
+          aws-region: us-east-1 # region
+      - run: aws sts get-caller-identity # who am I?
       - run: terraform fmt -check # is it tidy?
-      - run: terraform init # providers, and connect to S3
-      - run: terraform validate # does the code make sense?
+      - run: terraform init # connect to S3
+      - run: terraform validate # does it make sense?
       - run: terraform plan -out=tfplan # save the plan
       - run: terraform apply tfplan # do exactly that plan
