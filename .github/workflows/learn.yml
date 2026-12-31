@@ -23,6 +23,7 @@ jobs: # the work
       - run: terraform validate # makes sense?
       - run: terraform plan # show only
   apply: # job name
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest # WHERE
     environment: lab-apply # your AWS role trusts only this
     permissions: # rights for this job
