@@ -1,0 +1,10 @@
+name: learn
+on: push # WHEN
+jobs:
+  check:
+    runs-on: ubuntu-latest # WHERE
+    steps: # WHAT
+      - uses: actions/checkout@v4 # get your code
+      - uses: hashicorp/setup-terraform@v3 # install Terraform
+      - run: terraform fmt -check # is it tidy?
+      - run: terraform init # download the providers
