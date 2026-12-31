@@ -5,8 +5,7 @@ on: # WHEN it runs
   push: # something lands on a branch
     branches: [main] # only main, so after a merge
 jobs: # the work
-  plan: # JOB 1: look only
-    if: github.event_name == 'pull_request' # only for a PR
+  plan: # JOB 1: look only (PR and main)
     runs-on: ubuntu-latest # its own blank machine
     permissions: # switches
       id-token: write # may ask for the ticket
@@ -21,14 +20,20 @@ jobs: # the work
       - run: terraform fmt -check # is it tidy?
       - run: terraform init # connect to S3
       - run: terraform validate # does it make sense?
-      - run: terraform plan -out=tfplan # NEW: save the plan
-      - run: | # NEW: put the plan on the run page
+      - run: terraform plan -out=tfplan # save the plan to a file
+      - run: | # show the plan on the run page
           echo '~~~' >> "$GITHUB_STEP_SUMMARY"                  # open a text box
           terraform show -no-color tfplan >> "$GITHUB_STEP_SUMMARY"   # write the plan in it
           echo '~~~' >> "$GITHUB_STEP_SUMMARY"                  # close the box
+      - uses: actions/upload-artifact@v4 # NEW: keep the file after this machine dies
+        with: # settings
+          name: tfplan # label of the artifact
+          path: tfplan # the file to upload
+          retention-days: 1 # delete it after one day
   apply: # JOB 2: change AWS
+    needs: plan # NEW: wait for plan to finish
     if: github.event_name == 'push' # only after a merge
-    runs-on: ubuntu-latest # its own blank machine
+    runs-on: ubuntu-latest # a new blank machine
     environment: lab-apply # waits for your Approve
     permissions: # switches
       id-token: write # may ask for the ticket
@@ -40,9 +45,8 @@ jobs: # the work
         with: # login settings
           role-to-assume: arn:aws:iam::760460643507:role/gha-waf-lab-apply # APPLY role
           aws-region: us-east-1 # region
-      - run: aws sts get-caller-identity # who am I?
-      - run: terraform fmt -check # is it tidy?
       - run: terraform init # connect to S3
-      - run: terraform validate # does it make sense?
-      - run: terraform plan -out=tfplan # save the plan
-      - run: terraform apply tfplan # do exactly that plan
+      - uses: actions/download-artifact@v4 # NEW: fetch the saved plan
+        with: # settings
+          name: tfplan # same label as above
+      - run: terraform apply tfplan # NEW: apply exactly that plan, no new plan
