@@ -9,3 +9,4 @@ jobs:
       - run: terraform fmt -check # is it tidy?
       - run: terraform init # download the providers
       - run: terraform validate
+      - run: terraform plan
