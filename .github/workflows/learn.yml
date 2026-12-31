@@ -1,7 +1,29 @@
 name: learn # name in the Actions tab
-on: push # WHEN
+on: # WHEN the workflow runs
+  pull_request: # a PR is opened or updated
+    branches: [main] # only PRs into main
+  push: # something lands on a branch
+    branches: [main] # only main, so after a merge
 jobs: # the work
-  check: # job name
+  plan: # JOB 1: look only
+    if: github.event_name == 'pull_request' # only for a PR
+    runs-on: ubuntu-latest # its own blank machine
+    permissions: # switches
+      id-token: write # may ask for the ticket
+      contents: read # may read the code
+    steps:
+      - uses: actions/checkout@v4 # get your code
+      - uses: hashicorp/setup-terraform@v3 # install Terraform
+      - uses: aws-actions/configure-aws-credentials@v4 # log in
+        with:
+          role-to-assume: arn:aws:iam::760460643507:role/gha-waf-lab-plan # PLAN role
+          aws-region: us-east-1 # region
+      - run: terraform fmt -check # tidy?
+      - run: terraform init # connect to S3
+      - run: terraform validate # makes sense?
+      - run: terraform plan # show only
+  apply: # job name
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest # WHERE
     environment: lab-apply # your AWS role trusts only this
     permissions: # rights for this job
