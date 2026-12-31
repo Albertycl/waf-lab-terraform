@@ -1,13 +1,22 @@
-name: learn
+name: learn # name in the Actions tab
 on: push # WHEN
-jobs:
-  check:
+jobs: # the work
+  check: # job name
     runs-on: ubuntu-latest # WHERE
+    environment: lab-apply # your AWS role trusts only this
+    permissions: # rights for this job
+      id-token: write # may ask for the OIDC ticket
+      contents: read # may read the code
     steps: # WHAT
       - uses: actions/checkout@v4 # get your code
       - uses: hashicorp/setup-terraform@v3 # install Terraform
+      - uses: aws-actions/configure-aws-credentials@v4 # log in to AWS
+        with: # login settings
+          role-to-assume: arn:aws:iam::760460643507:role/gha-waf-lab-apply # which role
+          aws-region: us-east-1 # which region
+      - run: aws sts get-caller-identity # who am I? proves OIDC works
       - run: terraform fmt -check # is it tidy?
-      - run: terraform init # download the providers
-      - run: terraform validate
+      - run: terraform init # providers, and connect to S3
+      - run: terraform validate # does the code make sense?
       - run: terraform plan -out=tfplan # save the plan
       - run: terraform apply tfplan # do exactly that plan
